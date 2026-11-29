@@ -6,6 +6,7 @@ export * from './useAnimateNumber';
 export * from './useChartColors';
 export * from './useImageError';
 export * from './useOrigin';
+export * from './usePointerParallax';
 export * from './useMarkdown';
 export * from './useSequencedTask';
 export * from './useShimmerTips';

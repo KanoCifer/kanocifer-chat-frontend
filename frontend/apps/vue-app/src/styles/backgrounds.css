@@ -1,133 +1,205 @@
 /* =========================================================================
- * 背景渐变 —— 与 color scheme 一一绑定。
+ * 背景 —— 柔光 mesh + 颗粒噪点。
  *
- * .scheme-bg 是 BackdropLayer 使用的容器类，渐变由根元素上的
- * [data-color-scheme] 选择器在 CSS 变量里切换，无需 JS。
- * 4 个 scheme × 1 条主渐变：
- *   paper → saiun    （Iridescent Cloud — 折光）
- *   sage  → hisui    （Emerald       — 翡翠）
- *   mist  → sangoshou（Lagoon        — 礁湖）
- *   blush → barakin  （Rose Gold     — 蔷薇金）
+ * 层次（由 layouts/components/BackdropLayer.vue 渲染）：
+ *   .scheme-bg       缩放容器（背景缩放滑块作用于此）
+ *     .scheme-base   平涂底色 + 顶部柔光
+ *     .scheme-blob×3 径向光斑，--depth 决定各自的视差幅度
+ *   .scheme-pointer  跟随鼠标的柔光（仅首页）
+ *   .scheme-grain    细颗粒噪点（overlay 混合）
  *
- * 渐变保留 oklab 插值与 oklch fallback 双写，与原 .gradient-* 风格一致。
+ * 颜色由 [data-color-scheme] 提供，暗色由 .dark 覆盖同名变量；
+ * 渐变全部走 oklch，主题切换时只换变量、不换结构。
+ *
+ * 视差变量 --px-x / --px-y / --pointer-x / --pointer-y / --pointer-opacity
+ * 由 composables/usePointerParallax 写入，CSS 侧不跑位移动画。
  * ========================================================================= */
 
 .scheme-bg {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  background-color: oklch(0.96 0.013 50); /* fallback 平涂暖纸色 */
-  background-image: var(--scheme-gradient, none);
-  background-size: 200% 200%;
-  animation: scheme-bg-shift 18s ease-in-out infinite;
-  will-change: background-position;
+  overflow: hidden;
 }
 
-@keyframes scheme-bg-shift {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
+/* ---- 底色 ---- */
+.scheme-base {
+  position: absolute;
+  inset: 0;
+  background-color: var(--bg-base, oklch(0.97 0.013 50));
+  background-image: radial-gradient(
+    120% 80% at 50% 0%,
+    var(--bg-lift, oklch(0.99 0.004 50)) 0%,
+    transparent 62%
+  );
+  transition: background-color 600ms ease;
+}
+
+/* ---- 光斑 ---- */
+.scheme-blob {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+  transform: translate3d(
+    calc(var(--px-x, 0px) * var(--depth)),
+    calc(var(--px-y, 0px) * var(--depth)),
+    0
+  );
+  background-image: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--blob-color) 62%, transparent) 0%,
+    color-mix(in oklch, var(--blob-color) 26%, transparent) 46%,
+    transparent 100%
+  );
+}
+
+.scheme-blob--a {
+  --blob-color: var(--blob-a, oklch(0.88 0.055 55));
+  --depth: 1.6;
+  top: -18vmax;
+  left: -14vmax;
+  width: 68vmax;
+  height: 68vmax;
+}
+
+.scheme-blob--b {
+  --blob-color: var(--blob-b, oklch(0.86 0.06 25));
+  --depth: -1.15;
+  top: 2vmax;
+  right: -16vmax;
+  width: 62vmax;
+  height: 62vmax;
+}
+
+.scheme-blob--c {
+  --blob-color: var(--blob-c, oklch(0.91 0.035 90));
+  --depth: 0.85;
+  bottom: -26vmax;
+  left: 16vmax;
+  width: 76vmax;
+  height: 76vmax;
+}
+
+/* ---- 指针柔光 ---- */
+.scheme-pointer {
+  position: absolute;
+  top: var(--pointer-y, 50%);
+  left: var(--pointer-x, 50%);
+  width: 52vmax;
+  height: 52vmax;
+  margin: -26vmax 0 0 -26vmax;
+  border-radius: 50%;
+  opacity: var(--pointer-opacity, 0);
+  background-image: radial-gradient(
+    closest-side,
+    color-mix(
+        in oklch,
+        var(--pointer-color, oklch(0.86 0.05 60)) 38%,
+        transparent
+      )
+      0%,
+    transparent 100%
+  );
+  transition: opacity 700ms ease;
+}
+
+/* ---- 颗粒噪点 ---- */
+.scheme-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-size: 160px 160px;
+}
+
+/* =========================================================================
+ * 配色方案 —— 每套方案给出一组底色 + 三团光斑 + 指针色。
+ * 光斑色相取自该方案自身的渐变色系（saiun / hisui / sangoshou / barakin），
+ * 饱和度压到 0.03~0.065，保证只做氛围、不与正文抢注意力。
+ * ========================================================================= */
+
+/* paper → saiun（折光）：月白 / 桃 / 蔷薇 */
+[data-color-scheme='paper'] {
+  --bg-base: oklch(97.4% 0.012 55);
+  --bg-lift: oklch(99% 0.004 55);
+  --blob-a: oklch(88% 0.055 55);
+  --blob-b: oklch(86% 0.06 25);
+  --blob-c: oklch(91% 0.035 90);
+  --pointer-color: oklch(86% 0.05 60);
+}
+
+[data-color-scheme='paper'].dark {
+  --bg-base: oklch(20% 0.008 50);
+  --bg-lift: oklch(28% 0.012 50);
+  --blob-a: oklch(38% 0.045 45);
+  --blob-b: oklch(32% 0.055 15);
+  --blob-c: oklch(34% 0.03 85);
+  --pointer-color: oklch(40% 0.05 50);
+}
+
+/* sage → hisui（翡翠）：春 Celadon / 嫩柳 / 松叶 */
+[data-color-scheme='sage'] {
+  --bg-base: oklch(97.6% 0.016 145);
+  --bg-lift: oklch(99% 0.005 145);
+  --blob-a: oklch(89% 0.055 150);
+  --blob-b: oklch(86% 0.065 163);
+  --blob-c: oklch(92% 0.03 130);
+  --pointer-color: oklch(88% 0.05 158);
+}
+
+[data-color-scheme='sage'].dark {
+  --bg-base: oklch(19% 0.012 160);
+  --bg-lift: oklch(27% 0.018 160);
+  --blob-a: oklch(36% 0.05 155);
+  --blob-b: oklch(30% 0.055 172);
+  --blob-c: oklch(33% 0.025 135);
+  --pointer-color: oklch(38% 0.05 160);
+}
+
+/* mist → sangoshou（礁湖）：春水 / 江青 / 靛 */
+[data-color-scheme='mist'] {
+  --bg-base: oklch(97.6% 0.014 195);
+  --bg-lift: oklch(99% 0.004 195);
+  --blob-a: oklch(89% 0.05 195);
+  --blob-b: oklch(87% 0.06 212);
+  --blob-c: oklch(93% 0.025 175);
+  --pointer-color: oklch(88% 0.05 200);
+}
+
+[data-color-scheme='mist'].dark {
+  --bg-base: oklch(19% 0.014 220);
+  --bg-lift: oklch(27% 0.02 220);
+  --blob-a: oklch(35% 0.05 200);
+  --blob-b: oklch(30% 0.055 225);
+  --blob-c: oklch(33% 0.022 178);
+  --pointer-color: oklch(38% 0.05 215);
+}
+
+/* blush → barakin（蔷薇金）：樱霞 / 珊瑚 / 丹 */
+[data-color-scheme='blush'] {
+  --bg-base: oklch(97.5% 0.015 65);
+  --bg-lift: oklch(99% 0.005 65);
+  --blob-a: oklch(90% 0.05 75);
+  --blob-b: oklch(88% 0.055 30);
+  --blob-c: oklch(93% 0.028 95);
+  --pointer-color: oklch(88% 0.045 55);
+}
+
+[data-color-scheme='blush'].dark {
+  --bg-base: oklch(19% 0.012 50);
+  --bg-lift: oklch(28% 0.016 50);
+  --blob-a: oklch(36% 0.045 60);
+  --blob-b: oklch(32% 0.05 25);
+  --blob-c: oklch(33% 0.025 90);
+  --pointer-color: oklch(38% 0.045 50);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scheme-bg {
-    animation: none;
+  .scheme-blob {
+    transform: none;
   }
-}
 
-/* Peach glow
- * SAKURA MIST #FFF3EC
- * CORAL GLAZE #FFC9A3
- * IBIS HAZE #F08A8C
- * BELLFLOWER PURPLE #B65E8C
- */
-[data-color-scheme='paper'] {
-  --scheme-gradient: linear-gradient(
-    135deg,
-    oklch(97.2% 0.016 52.6) 12.5%,
-    oklch(87.5% 0.0795 56.6) 37.5%,
-    oklch(74.3% 0.1245 19.2) 62.5%,
-    oklch(70% 0.1258 349) 87.5%
-  );
-  --scheme-gradient: linear-gradient(
-    135deg in oklab,
-    oklch(97.2% 0.016 52.6) 12.5%,
-    oklch(87.5% 0.0795 56.6) 37.5%,
-    oklch(74.3% 0.1245 19.2) 62.5%,
-    oklch(70% 0.1258 349) 87.5%
-  );
-}
-
-/* sage → hisui (Emerald)
- * SPRING CELADON oklch(97.7% 0.0196 143)
- * YOUNG WILLOW   oklch(84.8% 0.1093 156.5)
- * PINE LEAF      oklch(74% 0.143 168.3)
- * BLACK MOSS     oklch(43.6% 0.0771 177.6)
- */
-[data-color-scheme='sage'] {
-  --scheme-gradient: linear-gradient(
-    135deg,
-    oklch(97.7% 0.0196 143) 12.5%,
-    oklch(84.8% 0.1093 156.5) 37.5%,
-    oklch(74% 0.143 168.3) 62.5%,
-    oklch(43.6% 0.0771 177.6) 87.5%
-  ); /* fallback */
-  --scheme-gradient: linear-gradient(
-    135deg in oklab,
-    oklch(97.7% 0.0196 143) 12.5%,
-    oklch(84.8% 0.1093 156.5) 37.5%,
-    oklch(74% 0.143 168.3) 62.5%,
-    oklch(43.6% 0.0771 177.6) 87.5%
-  );
-}
-
-/* mist → sangoshou (Lagoon)
- * SPRING CELADON oklch(97.4% 0.0186 180.3)
- * RIVER INDIGO   oklch(84.4% 0.1165 197.2)
- * RIVER INDIGO   oklch(64.4% 0.1182 223.7)
- * INDIGO         oklch(40.7% 0.0878 256)
- */
-[data-color-scheme='mist'] {
-  --scheme-gradient: linear-gradient(
-    135deg,
-    oklch(97.4% 0.0186 180.3) 12.5%,
-    oklch(84.4% 0.1165 197.2) 37.5%,
-    oklch(64.4% 0.1182 223.7) 62.5%,
-    oklch(40.7% 0.0878 256) 87.5%
-  ); /* fallback */
-  --scheme-gradient: linear-gradient(
-    135deg in oklab,
-    oklch(97.4% 0.0186 180.3) 12.5%,
-    oklch(84.4% 0.1165 197.2) 37.5%,
-    oklch(64.4% 0.1182 223.7) 62.5%,
-    oklch(40.7% 0.0878 256) 87.5%
-  );
-}
-
-/* blush → barakin (Rose Gold)
- * SAKURA MIST     oklch(97.3% 0.0198 70)
- * IBIS HAZE       oklch(87.3% 0.0691 51.6)
- * CORAL GLAZE     oklch(76.8% 0.092 9.1)
- * CLEAR VERMILION oklch(53.3% 0.0767 348.6)
- */
-[data-color-scheme='blush'] {
-  --scheme-gradient: linear-gradient(
-    135deg,
-    oklch(97.3% 0.0198 70) 12.5%,
-    oklch(87.3% 0.0691 51.6) 37.5%,
-    oklch(76.8% 0.092 9.1) 62.5%,
-    oklch(53.3% 0.0767 348.6) 87.5%
-  ); /* fallback */
-  --scheme-gradient: linear-gradient(
-    135deg in oklab,
-    oklch(97.3% 0.0198 70) 12.5%,
-    oklch(87.3% 0.0691 51.6) 37.5%,
-    oklch(76.8% 0.092 9.1) 62.5%,
-    oklch(53.3% 0.0767 348.6) 87.5%
-  );
+  .scheme-pointer {
+    display: none;
+  }
 }

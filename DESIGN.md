@@ -256,9 +256,11 @@ The system is **tonal-layering first, shadow second**. Most surfaces are flat �
 - **Code:** Inline — `rounded` (radius-4px), warm-gray bg, 0.875em, weight 500. Blocks — no traffic-light chrome, theme-tinted bg, copy button
 
 ### Backgrounds (Decorative)
-- **Iridescent cloud gradients:** 4-stop OKLCH gradients with `::after` noise texture overlay (pixelated noise, overlay blend)
-- **Animation:** `hero-gradient-shift` — 14s ease-in-out infinite background-position drift
-- **Named gradients:** `.gradient-saiun` (moon white → lapis → peach pink → ancient purple), `.gradient-hisui` (spring celadon → young willow → pine leaf → black moss)
+- **柔光 mesh：** 平涂底色（`--bg-base`）+ 顶部柔光（`--bg-lift`）+ 3 团径向光斑（`--blob-a/b/c`），全部走 oklch；饱和度压在 0.03–0.065，只做氛围、不与正文抢注意力
+- **颗粒噪点：** `.scheme-grain` —— SVG `feTurbulence` 平铺，`mix-blend-mode: overlay`，alpha 0.06
+- **鼠标视差：** `usePointerParallax` 把指针位置写成 CSS 变量（`--px-x/--px-y/--pointer-x/--pointer-y`），光斑按各自 `--depth` 位移；rAF + lerp 逼近，CSS 侧不跑动画
+- **指针柔光：** `.scheme-pointer` 跟随指针的柔光团，只在首页启用；触屏与 `prefers-reduced-motion` 下不出现
+- **配色绑定：** `[data-color-scheme]` 切换变量、`.dark` 覆盖同名变量 —— 4 套方案 × 明暗 = 8 组
 
 ## Do's and Don'ts
 

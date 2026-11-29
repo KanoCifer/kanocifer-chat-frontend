@@ -10,3 +10,11 @@ minimumReleaseAge: 1440
 
 overrides:
   lottie-web: "5.13.0"
+
+permissions:
+  '@unhead/vue':
+    skills: true
+
+skills:
+  dirs:
+    - .agent/skills

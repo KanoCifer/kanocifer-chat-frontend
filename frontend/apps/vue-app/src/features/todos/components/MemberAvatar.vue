@@ -1,21 +1,21 @@
 <template>
   <span
     class="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full select-none"
-    :class="sizeClass"
+    :class="[sizeClass, bgClass]"
     :title="`用户 ${userId}`"
     :aria-label="`用户 ${userId}`"
   >
-    <img
-      v-if="useAnimal"
-      :src="animalSrc"
-      :alt="`用户 ${userId}`"
-      class="h-full w-full object-cover"
-      loading="lazy"
+    <UserRound
+      v-if="useIcon"
+      class="h-1/2 w-1/2"
+      :class="textClass"
+      :stroke-width="1.75"
+      aria-hidden="true"
     />
     <span
       v-else
-      :class="[bgClass, textClass]"
       class="flex h-full w-full items-center justify-center font-medium"
+      :class="textClass"
     >
       {{ initials }}
     </span>
@@ -23,12 +23,13 @@
 </template>
 
 <script setup lang="ts">
+import { UserRound } from '@lucide/vue';
 import { computed } from 'vue';
 
 const props = withDefaults(
   defineProps<{
     userId: number;
-    /** 头像尺寸。xs 用在筛选 chip / 泳道标签（保留首字母，raster 在 20px 不可读）；sm/md 用动物徽标。 */
+    /** 头像尺寸。xs 用在筛选 chip / 泳道标签（20px 只放得下首字母）；sm/md 用用户图标。 */
     size?: 'xs' | 'sm' | 'md';
   }>(),
   { size: 'sm' },
@@ -47,18 +48,6 @@ const sizeClass = computed(() => {
   }
 });
 
-// ── 动物徽标集 ──
-// 哈希到 6 张里抽一张；缺图时仍 fallback 到首字母。
-// fox 出现频率最高（与全站吉祥物一致）。
-const ANIMAL_BADGES = [
-  { src: '/images/animal-badge/fox.png', alt: 'fox' },
-  { src: '/images/animal-badge/panda.png', alt: 'panda' },
-  { src: '/images/animal-badge/koala.png', alt: 'koala' },
-  { src: '/images/animal-badge/rabbit.png', alt: 'rabbit' },
-  { src: '/images/animal-badge/dog.png', alt: 'dog' },
-  { src: '/images/animal-badge/penguin.png', alt: 'penguin' },
-] as const;
-
 const hash32 = (s: string): number => {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
@@ -68,15 +57,11 @@ const hash32 = (s: string): number => {
   return Math.abs(h);
 };
 
-const animalIdx = computed(
-  () => hash32(String(props.userId)) % ANIMAL_BADGES.length,
-);
-const animalSrc = computed(() => ANIMAL_BADGES[animalIdx.value]!.src);
-// xs 档位用首字母（20px 装不下 raster 细节）；sm/md 用动物徽标。
-const useAnimal = computed(() => props.size !== 'xs');
+// xs 档位用首字母（20px 装不下图标细节）；sm/md 用用户图标。
+const useIcon = computed(() => props.size !== 'xs');
 
-// ── 兜底色板 ──
-// animal PNG 加载失败时回退到这一组，仍然 deterministic。
+// ── 配色 ──
+// 按 userId 哈希决定，仍然 deterministic。
 interface AvatarPalette {
   bg: string;
   text: string;

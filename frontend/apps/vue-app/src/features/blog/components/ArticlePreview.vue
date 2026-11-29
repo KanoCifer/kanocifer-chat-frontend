@@ -23,6 +23,7 @@
 import { formatDate } from '@/lib/dayjs';
 import { ImageViewer } from '@/components';
 import { useOrigin } from '@readinglist/utils';
+import { UserRound } from '@lucide/vue';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -199,12 +200,12 @@ const onBodyClick = (event: MouseEvent) => {
     <footer v-if="!isCompact" class="mt-14 pt-8">
       <div class="flex flex-wrap items-start justify-between gap-5">
         <div class="flex items-center gap-3.5">
-          <img
-            src="/images/animal-badge/fox.png"
-            :alt="author || 'Kurroome'"
-            class="size-15 shrink-0"
-            loading="lazy"
-          />
+          <div
+            class="bg-surface text-muted flex size-15 shrink-0 items-center justify-center rounded-full"
+            aria-hidden="true"
+          >
+            <UserRound class="size-7" :stroke-width="1.5" />
+          </div>
           <div class="min-w-0">
             <div class="text-ink text-[14px] font-medium tracking-wide">
               {{ author || 'Kurroome' }}

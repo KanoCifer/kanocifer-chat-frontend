@@ -68,12 +68,12 @@
         <div
           class="bg-card relative max-w-md space-y-3 rounded-3xl border p-10 text-center shadow-2xl"
         >
-          <img
-            src="/images/animal-badge/fox.png"
-            alt="Fox"
-            class="mx-auto mb-6 h-24 w-24"
-            loading="lazy"
-          />
+          <div
+            class="bg-surface text-muted mx-auto mb-6 flex size-20 items-center justify-center rounded-full"
+            aria-hidden="true"
+          >
+            <ImageOff class="size-10" :stroke-width="1.5" />
+          </div>
           <h3 class="text-ink text-xl font-bold tracking-tight">还没有图片</h3>
           <p class="text-muted mt-2 text-sm">
             你的图片墙就像一张白纸，点击上方按钮上传第一张照片吧
@@ -124,6 +124,7 @@ import type { GalleryImage, UpdateImagePayload } from '@readinglist/api';
 import { useAuthStore } from '@/features/auth';
 import { useNotificationStore } from '@/stores';
 import { motion } from 'motion-v';
+import { ImageOff } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 
 const authStore = useAuthStore();

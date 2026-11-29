@@ -211,27 +211,27 @@
               {{ e }}
             </Button>
           </div>
-          <!-- 动物徽标：每只动物 = 一个 emoji，注入 form.mood，与 emoji 行为一致 -->
+          <!-- 语义心情：图标表达心情含义，点击写入中文词，与 emoji 走同一 toggleMood 路径 -->
           <div class="mt-2 flex flex-wrap gap-1.5">
             <button
-              v-for="a in ANIMAL_MOODS"
-              :key="a.alt"
+              v-for="m in MOOD_PRESETS"
+              :key="m.label"
               type="button"
-              :title="a.label"
-              :aria-label="a.label"
+              :title="m.label"
+              :aria-label="m.label"
               :class="[
-                'flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border transition-all',
-                form.mood === a.emoji
+                'flex h-8 w-8 items-center justify-center rounded-lg border transition-all',
+                form.mood === m.label
                   ? 'border-accent bg-accent/10 ring-accent/40 ring-1'
                   : 'border-input bg-page hover:bg-surface',
               ]"
-              @click="toggleMood(a.emoji)"
+              @click="toggleMood(m.label)"
             >
-              <img
-                :src="a.src"
-                :alt="a.alt"
-                class="h-7 w-7 object-cover"
-                loading="lazy"
+              <component
+                :is="m.icon"
+                class="size-4"
+                :stroke-width="1.75"
+                aria-hidden="true"
               />
             </button>
           </div>
@@ -378,7 +378,19 @@
 
 <script setup lang="ts">
 import { Button, Modal } from '@/components';
-import { ImageOff, ImagePlus, Loader2, RefreshCw, X } from '@lucide/vue';
+import {
+  Flame,
+  Heart,
+  ImageOff,
+  ImagePlus,
+  Loader2,
+  Moon,
+  RefreshCw,
+  Smile,
+  Snowflake,
+  X,
+  Zap,
+} from '@lucide/vue';
 import { useUpload } from '@/features/upload/composables';
 import { UploadDropzone, UploadProgress } from '@/features/upload/components';
 import type {
@@ -405,44 +417,15 @@ const EMOJI_PRESETS = [
   '🪴',
 ] as const;
 
-// 动物徽标 → 对应 emoji。点击时把 emoji 写入 form.mood，与 EMOJI_PRESETS 走同一 toggleMood 路径。
-const ANIMAL_MOODS = [
-  {
-    src: '/images/animal-badge/fox.png',
-    alt: 'fox',
-    emoji: '🦊',
-    label: '机警',
-  },
-  {
-    src: '/images/animal-badge/panda.png',
-    alt: 'panda',
-    emoji: '🐼',
-    label: '慵懒',
-  },
-  {
-    src: '/images/animal-badge/koala.png',
-    alt: 'koala',
-    emoji: '🐨',
-    label: '呆萌',
-  },
-  {
-    src: '/images/animal-badge/rabbit.png',
-    alt: 'rabbit',
-    emoji: '🐰',
-    label: '活力',
-  },
-  {
-    src: '/images/animal-badge/dog.png',
-    alt: 'dog',
-    emoji: '🐶',
-    label: '忠诚',
-  },
-  {
-    src: '/images/animal-badge/penguin.png',
-    alt: 'penguin',
-    emoji: '🐧',
-    label: '冷静',
-  },
+// 语义心情预设：图标表达心情含义，点击把中文词写入 form.mood
+// （mood 字段同时支持 emoji 与词，与 EMOJI_PRESETS 走同一 toggleMood 路径）。
+const MOOD_PRESETS = [
+  { icon: Zap, label: '机警' },
+  { icon: Moon, label: '慵懒' },
+  { icon: Smile, label: '呆萌' },
+  { icon: Flame, label: '活力' },
+  { icon: Heart, label: '忠诚' },
+  { icon: Snowflake, label: '冷静' },
 ] as const;
 
 const VIS_OPTIONS: [MomentVisibility, string, string][] = [
@@ -635,8 +618,8 @@ onBeforeUnmount(() => {
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
 });
 
-function toggleMood(emoji: string) {
-  form.mood = form.mood === emoji ? '' : emoji;
+function toggleMood(value: string) {
+  form.mood = form.mood === value ? '' : value;
 }
 
 function addTag() {

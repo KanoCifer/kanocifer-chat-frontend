@@ -11,13 +11,12 @@
     >
       <!-- 顶部：图标和标题 -->
       <div class="flex items-start justify-between">
-        <img
-          src="/images/animal-badge/fox.png"
-          alt="Fox"
-          class="size-10 rounded-md object-cover"
-          loading="lazy"
-          decoding="async"
-        />
+        <div
+          class="bg-surface text-muted flex size-10 items-center justify-center rounded-xl"
+          aria-hidden="true"
+        >
+          <BookOpenText class="size-5" :stroke-width="1.75" />
+        </div>
         <div class="flex -space-x-2">
           <div
             v-for="(color, i) in bookCovers"
@@ -65,6 +64,7 @@ import { BentoCard } from '@/components';
 import { useAnimateNumber } from '@/composables';
 import { useReadingSummary } from '@/features/books';
 import { formatDuration } from '@/lib/dayjs';
+import { BookOpenText } from '@lucide/vue';
 import { onMounted, watch } from 'vue';
 
 const { displayValue: displayCount, animateTo } = useAnimateNumber();

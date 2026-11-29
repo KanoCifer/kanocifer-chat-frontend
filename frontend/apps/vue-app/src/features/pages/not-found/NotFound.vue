@@ -5,7 +5,7 @@
     <div
       class="bg-page/70 mx-auto max-w-md rounded-4xl p-8 text-center backdrop-blur-sm"
     >
-      <!-- 404 数字动画 + fox 吉祥物 -->
+      <!-- 404 数字动画 + 语义图标 -->
       <div class="relative mx-auto flex items-center justify-center gap-3">
         <div class="relative h-32 w-32">
           <div
@@ -17,12 +17,12 @@
             >
           </div>
         </div>
-        <img
-          src="/images/animal-badge/fox.png"
-          alt="Fox mascot"
-          class="size-24 -translate-y-2 drop-shadow-md transition-transform duration-500 hover:scale-105 hover:-rotate-6"
-          loading="lazy"
-        />
+        <div
+          class="bg-surface text-muted flex size-24 -translate-y-2 items-center justify-center rounded-full transition-transform duration-500 hover:scale-105 hover:-rotate-6"
+          aria-hidden="true"
+        >
+          <Compass class="size-12" :stroke-width="1.5" />
+        </div>
       </div>
 
       <!-- 标题 -->
@@ -114,6 +114,7 @@
 
 <script setup lang="ts">
 import animationJson from '@/assets/404.json';
+import { Compass } from '@lucide/vue';
 import { defineAsyncComponent, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 

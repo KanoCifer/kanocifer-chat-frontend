@@ -6,18 +6,20 @@
     @click="$emit('open', task.slug)"
   >
     <div class="grid grid-cols-[auto_1fr] items-start gap-3">
-      <!-- LEFT: animal guardian. No ring, no P-letter, no halo — just the image with a 1px
-           white drop-shadow so the animal sits cleanly on the transparent card. -->
+      <!-- LEFT: task state badge — 语义图标（逾期 / 临近 / 无期限 / 子任务 / 规格） -->
       <div class="relative shrink-0 pt-0.5">
-        <img
-          :src="animalSrc"
-          :alt="''"
-          class="animal-avatar h-[80px] w-[80px] object-cover select-none"
-          draggable="false"
-          loading="lazy"
-          decoding="async"
-          fetchpriority="low"
-        />
+        <div
+          class="flex size-12 items-center justify-center rounded-full"
+          :class="stateMeta.toneClass"
+          :title="stateMeta.label"
+        >
+          <component
+            :is="stateMeta.icon"
+            class="size-6"
+            :stroke-width="1.75"
+            aria-hidden="true"
+          />
+        </div>
       </div>
 
       <!-- RIGHT: title, badges, desc, footer -->
@@ -121,32 +123,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { DevTask } from '@/features/todos/api';
+import {
+  pickTaskState,
+  TASK_STATE_TONE_CLASS,
+} from '@/features/todos/taskState';
 import StatusChip from './StatusChip.vue';
 import PriorityBadge from './PriorityBadge.vue';
 import KindBadge from './KindBadge.vue';
 import SlugBadge from './SlugBadge.vue';
-
-// ── Animal routing (C-ring's character-based, no progress ring) ──────────────
-// 1. due_date overdue        → fox       (sharpened, overrides kind)
-// 2. due_date within 3 days  → penguin   (cool/quick, overrides kind)
-// 3. no due_date             → cat       (default independent)
-// 4. kind = spec             → deer      (alert, scanning)
-// 5. kind = subtask          → rabbit    (quick, actionable)
-function pickAnimal(task: DevTask): string {
-  if (task.due_date) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const due = new Date(task.due_date);
-    if (!Number.isNaN(due.getTime())) {
-      if (due < today) return 'fox';
-      const days = (due.getTime() - today.getTime()) / 86400000;
-      if (days <= 3) return 'penguin';
-    }
-  } else {
-    return 'cat';
-  }
-  return task.kind === 'subtask' ? 'rabbit' : 'deer';
-}
 
 // ── Due-date label formatting (C-ring uses "overdue Nd" or "M月 DD" or "—") ──
 function formatDue(due: string | null | undefined): {
@@ -174,22 +158,14 @@ defineEmits<{
   delete: [slug: string];
 }>();
 
-const animalSrc = computed(
-  () => `/images/animal-badge/${pickAnimal(props.task)}.png`,
-);
+const stateMeta = computed(() => {
+  const state = pickTaskState(props.task);
+  return { ...state, toneClass: TASK_STATE_TONE_CLASS[state.tone] };
+});
 const dueLabel = computed(() => formatDue(props.task.due_date));
 </script>
 
 <style scoped>
-/* Animal PNG 直接显示即可 —— 之前叠的 `filter: drop-shadow` 会把每张 <img>
-   推进到 GPU 滤镜层，~100+ 张卡的视图里 hover / scroll 都触发 paint。
-   1px 白色阴影对 80×80 透明卡上几乎不可见，但每帧 paint 成本真实存在。 */
-.animal-avatar {
-  /* 保留像素感；不强制 optimize-contrast —— 那条 hint 反而会让浏览器
-     在每次解码时走高质量路径，常见 per-image decode spike。 */
-  image-rendering: pixelated;
-}
-
 /* Reveal action buttons on group hover (matches C-ring's .fc:hover .fc-actions).
    opacity + transition-opacity 都是合成层属性，不触发 paint。 */
 .fc-actions {

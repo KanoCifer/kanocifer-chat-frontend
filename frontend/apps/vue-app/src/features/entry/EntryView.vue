@@ -119,7 +119,6 @@
         class="w-52"
       />
     </DragWrapper>
-    <!-- <BentoCat v-if="show.BentoCat" :style="[catPosition]" class="absolute w-2xs -translate-x-1/2 -translate-y-1/2" /> -->
 
     <DragWrapper
       :position="picPosition"

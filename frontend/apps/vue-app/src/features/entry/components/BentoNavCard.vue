@@ -40,12 +40,11 @@
                 : 'text-ink/70 hover:text-ink dark:text-muted dark:hover:text-ink'
             "
           >
-            <img
-              :src="item.animalSrc"
-              :alt="item.label"
-              class="h-6 w-6 shrink-0 object-cover"
-              loading="lazy"
-              decoding="async"
+            <component
+              :is="item.icon"
+              class="h-6 w-6 shrink-0"
+              :stroke-width="1.75"
+              aria-hidden="true"
             />
             <span class="text-[15px]">{{ item.label }}</span>
           </RouterLink>
@@ -68,6 +67,15 @@ import {
 import { useAuthStore } from '@/features/auth';
 import { Motion, type MotionProps } from 'motion-v';
 import { SPRING_BOUNCE } from '@/constants';
+import {
+  GraduationCap,
+  House,
+  Images,
+  Info,
+  MessageCircleHeart,
+  Newspaper,
+} from '@lucide/vue';
+import type { Component } from 'vue';
 import { onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { DropdownItem } from './UserDropdown.vue';
@@ -120,36 +128,20 @@ const guestMenuItems: DropdownItem[] = [
   },
 ];
 
-// 导航项配置：6 个动物徽标 1:1 替代 lucide / 自绘图标
-// 语义映射：fox 品牌主 → 首页；cat 沉思 → 文章；panda 安静熬夜 → 书架；
-//         rabbit 话痨 → 碎碎念；penguin 出片 → 照片墙；koala 慢节奏 → 关于
-const navItems = [
-  { path: '/', label: '首页', animalSrc: '/images/animal-badge/fox.png' },
-  {
-    path: '/blog',
-    label: '近期文章',
-    animalSrc: '/images/animal-badge/cat.png',
-  },
-  {
-    path: '/learning',
-    label: '学点吧',
-    animalSrc: '/images/animal-badge/panda.png',
-  },
-  {
-    path: '/moments',
-    label: '碎碎念',
-    animalSrc: '/images/animal-badge/rabbit.png',
-  },
-  {
-    path: '/gallery',
-    label: '照片墙',
-    animalSrc: '/images/animal-badge/penguin.png',
-  },
-  {
-    path: '/about',
-    label: '关于网站',
-    animalSrc: '/images/animal-badge/koala.png',
-  },
+// 导航项配置：图标与 BasicNav 保持同一套语义（首页 / 文章 / 学习 / 碎碎念 / 照片墙 / 关于）
+interface NavItem {
+  path: string;
+  label: string;
+  icon: Component;
+}
+
+const navItems: NavItem[] = [
+  { path: '/', label: '首页', icon: House },
+  { path: '/blog', label: '近期文章', icon: Newspaper },
+  { path: '/learning', label: '学点吧', icon: GraduationCap },
+  { path: '/moments', label: '碎碎念', icon: MessageCircleHeart },
+  { path: '/gallery', label: '照片墙', icon: Images },
+  { path: '/about', label: '关于网站', icon: Info },
 ];
 
 const hoverNavIndex = ref(0);

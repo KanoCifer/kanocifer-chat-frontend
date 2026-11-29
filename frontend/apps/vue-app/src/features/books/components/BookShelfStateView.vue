@@ -119,12 +119,12 @@
       class="flex justify-center py-12"
     >
       <div class="bg-card w-full max-w-md rounded-2xl border p-10 text-center">
-        <img
-          src="/images/animal-badge/fox.png"
-          alt="Fox"
-          class="mx-auto mb-6 h-20 w-20"
-          loading="lazy"
-        />
+        <div
+          class="bg-surface text-muted mx-auto mb-6 flex size-16 items-center justify-center rounded-full"
+          aria-hidden="true"
+        >
+          <BookX class="size-8" :stroke-width="1.5" />
+        </div>
         <h3 class="text-ink font-serif text-xl font-bold">暂无书籍</h3>
         <p class="text-muted mt-2 text-sm">你的微信读书书架还是空的</p>
         <div v-if="$slots['empty-action']" class="mt-6 flex justify-center">
@@ -139,7 +139,7 @@
 import { AnimatePresence, Motion } from 'motion-v';
 import { FADE_FAST, EASE } from '@/constants';
 import { Button } from '@/components';
-import { RotateCcw } from '@lucide/vue';
+import { BookX, RotateCcw } from '@lucide/vue';
 
 withDefaults(
   defineProps<{

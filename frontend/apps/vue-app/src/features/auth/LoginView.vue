@@ -2,7 +2,14 @@
 import { AuthLayout, EmailLoginPane } from './components';
 import { Button, FieldError, IconKey, IconLock } from '@/components';
 import type { LoginForm } from '@readinglist/types';
-import { Check, Loader2, LogIn, Mail, ShieldUser } from '@lucide/vue';
+import {
+  BookOpenText,
+  Check,
+  Loader2,
+  LogIn,
+  Mail,
+  ShieldUser,
+} from '@lucide/vue';
 import { AnimatePresence, motion } from 'motion-v';
 import { ref } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -38,11 +45,7 @@ const tab = ref<LoginTab>('password');
   <AuthLayout brand-width="w-3/5" form-width="lg:w-2/5">
     <template #branding>
       <div class="flex items-center gap-2 text-xl font-bold tracking-tight">
-        <img
-          src="/images/animal-badge/fox.png"
-          alt="Fox"
-          class="size-8 rounded-md object-cover"
-        />
+        <BookOpenText class="text-accent size-8" :stroke-width="1.75" />
         <span>Kanocifer<span class="text-accent">.chat</span></span>
       </div>
       <div class="z-10 my-auto">
@@ -63,13 +66,10 @@ const tab = ref<LoginTab>('password');
     <template #header>
       <div class="mb-8 flex flex-col items-center lg:items-start">
         <div
-          class="bg-accent text-ink mb-5 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full shadow-[0_8px_16px_rgba(37,99,235,0.25)] lg:hidden"
+          class="bg-accent text-ink mb-5 flex h-16 w-16 items-center justify-center rounded-full shadow-[0_8px_16px_rgba(37,99,235,0.25)] lg:hidden"
+          aria-hidden="true"
         >
-          <img
-            src="/images/animal-badge/fox.png"
-            alt="Fox"
-            class="size-full object-cover"
-          />
+          <BookOpenText class="size-8" :stroke-width="1.75" />
         </div>
         <h2
           class="font-headline text-ink text-center text-3xl text-[28px] font-extrabold tracking-tight lg:text-left"

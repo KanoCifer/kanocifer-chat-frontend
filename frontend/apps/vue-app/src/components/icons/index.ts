@@ -21,7 +21,6 @@ export { default as IconTooling } from './IconTooling.vue';
 export { default as IconTrend } from './IconTrend.vue';
 export { default as IconUser } from './IconUser.vue';
 export { default as IconWarning } from './IconWarning.vue';
-export { default as ImgCat } from './ImgCat.vue';
 export { default as ImportIcon } from './ImportIcon.vue';
 export { default as LoginIcon } from './LoginIcon.vue';
 export { default as LogoutIcon } from './LogoutIcon.vue';

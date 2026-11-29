@@ -11,11 +11,7 @@
       <div
         class="bg-accent-500/15 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
       >
-        <img
-          src="/images/animal-badge/deer.png"
-          class="size-10 rounded-md object-cover"
-          loading="lazy"
-        />
+        <ListChecks class="text-accent size-5" :stroke-width="1.75" />
       </div>
       <span class="text-ink text-sm font-medium">开发任务</span>
       <svg
@@ -37,4 +33,5 @@
 
 <script setup lang="ts">
 import { BentoCard } from '@/components';
+import { ListChecks } from '@lucide/vue';
 </script>

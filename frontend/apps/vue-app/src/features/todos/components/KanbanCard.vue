@@ -10,17 +10,20 @@
     @dragend="onDragEnd"
   >
     <div class="grid grid-cols-[auto_1fr] items-start gap-3">
-      <!-- LEFT: animal guardian. No ring, no halo — same C-ring style as FrontierCard. -->
+      <!-- LEFT: task state badge — 语义图标（与 FrontierCard 同一套路由） -->
       <div class="relative shrink-0 pt-0.5">
-        <img
-          :src="cardMeta.animalSrc"
-          :alt="''"
-          class="animal-avatar h-[80px] w-[80px] object-cover select-none"
-          draggable="false"
-          loading="lazy"
-          decoding="async"
-          fetchpriority="low"
-        />
+        <div
+          class="flex size-12 items-center justify-center rounded-full"
+          :class="cardMeta.toneClass"
+          :title="cardMeta.label"
+        >
+          <component
+            :is="cardMeta.icon"
+            class="size-6"
+            :stroke-width="1.75"
+            aria-hidden="true"
+          />
+        </div>
       </div>
 
       <!-- RIGHT: title + chips + (optional desc) + footer -->
@@ -154,6 +157,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { DevTask } from '@/features/todos/api';
+import {
+  pickTaskState,
+  TASK_STATE_TONE_CLASS,
+  taskDateContext,
+} from '@/features/todos/taskState';
 import StatusChip from './StatusChip.vue';
 import PriorityBadge from './PriorityBadge.vue';
 import KindBadge from './KindBadge.vue';
@@ -182,49 +190,38 @@ const done = computed(() => props.task.status === '已完成');
 /**
  * 卡片展示所需的全部日期派生 —— 一次算完并缓存。
  *
- * 原先 pickAnimal / formatDue / overdue 各自 new 了两个 Date 再 setHours，
+ * 原先状态路由 / formatDue / overdue 各自 new 了两个 Date 再 setHours，
  * 而 `overdue()` 还是模板里的方法调用，每次卡片重渲染都会重新分配一遍。
  * 看板列里 ~200 张卡同时在场，父列 drag 状态一变就是几百次纯垃圾分配。
  * 现在合成单个 computed：依赖只有 props.task，任务本身不变就不重算。
  *
- * 口径与原实现逐字对齐（含"今天到期算 penguin、不算 overdue"这类边界）。
+ * 口径与原实现逐字对齐（含"今天到期算 3 天内、不算 overdue"这类边界）。
  */
 const cardMeta = computed(() => {
   const task = props.task;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayMs = today.getTime();
-
-  const dueMs = task.due_date ? new Date(task.due_date).getTime() : NaN;
-  const hasDue = Number.isFinite(dueMs);
-  const isOverdue = hasDue && dueMs < todayMs;
-
-  // ── Animal routing (same as FrontierCard, C-ring character-based) ──
-  let animal: string;
-  if (!task.due_date) {
-    animal = 'cat';
-  } else if (isOverdue) {
-    animal = 'fox';
-  } else if (hasDue && (dueMs - todayMs) / 86400000 <= 3) {
-    animal = 'penguin';
-  } else {
-    animal = task.kind === 'subtask' ? 'rabbit' : 'deer';
-  }
+  const ctx = taskDateContext(task);
+  const state = pickTaskState(task, ctx);
 
   // ── Due-date label (same as FrontierCard) ──
   let dueText: string;
   if (!task.due_date) {
     dueText = '—';
-  } else if (!hasDue) {
+  } else if (!ctx.hasDue) {
     dueText = task.due_date;
-  } else if (isOverdue) {
-    dueText = `overdue ${Math.floor((todayMs - dueMs) / 86400000)}d`;
+  } else if (ctx.isOverdue) {
+    dueText = `overdue ${ctx.overdueDays}d`;
   } else {
-    const due = new Date(dueMs);
+    const due = new Date(ctx.dueMs);
     dueText = `${due.getMonth() + 1}月 ${String(due.getDate()).padStart(2, '0')}`;
   }
 
-  return { animalSrc: `/images/animal-badge/${animal}.png`, dueText, isOverdue };
+  return {
+    icon: state.icon,
+    label: state.label,
+    toneClass: TASK_STATE_TONE_CLASS[state.tone],
+    dueText,
+    isOverdue: ctx.isOverdue,
+  };
 });
 
 function onDragStart(e: DragEvent) {
@@ -240,13 +237,6 @@ function onDragEnd() {
 </script>
 
 <style scoped>
-/* Animal PNG 直接显示即可 —— 之前叠的 `filter: drop-shadow` 会把每张 <img>
-   推进到 GPU 滤镜层，~100+ 张卡的视图里 hover / scroll 都触发 paint。
-   1px 白色阴影对 80×80 透明卡上几乎不可见，但每帧 paint 成本真实存在。 */
-.animal-avatar {
-  image-rendering: pixelated;
-}
-
 /* Reveal action buttons on group hover.
    opacity + transition-opacity 都是合成层属性，不触发 paint。 */
 .fc-actions {

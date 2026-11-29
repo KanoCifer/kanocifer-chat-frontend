@@ -199,12 +199,12 @@
             v-if="links.length === 0"
             class="bg-page/30 flex flex-col items-center justify-center rounded-4xl border py-16"
           >
-            <img
-              src="/images/animal-badge/fox.png"
-              alt="Fox"
-              class="mb-4 h-20 w-20"
-              loading="lazy"
-            />
+            <div
+              class="bg-surface text-muted mb-4 flex size-16 items-center justify-center rounded-full"
+              aria-hidden="true"
+            >
+              <Link2Off class="size-8" :stroke-width="1.5" />
+            </div>
             <p class="text-muted text-lg">暂无友链</p>
             <p class="text-muted mt-2 text-sm">
               欢迎提交申请，成为第一位友链伙伴
@@ -311,6 +311,7 @@
 import { BasicDetail, Button, TagPill } from '@/components';
 import { useFriendLinks } from '@/features/friend-links/composables';
 import { motion } from 'motion-v';
+import { Link2Off } from '@lucide/vue';
 import { SPRING_REVEAL, WHILE_IN_VIEW_FADE_UP, HOVER_LIFT } from '@/constants';
 import {
   IconCopy,

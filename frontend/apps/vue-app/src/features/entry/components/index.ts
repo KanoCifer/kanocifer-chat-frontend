@@ -2,7 +2,6 @@
 
 // 首页专属 Bento 卡片
 export { BentoCalendar } from '@/components';
-export { default as BentoCat } from './BentoCat.vue';
 export { default as BentoClock } from './BentoClock.vue';
 export { default as BentoClockTime } from './BentoClockTime.vue';
 export { default as BentoLike } from './BentoLike.vue';

@@ -12,7 +12,7 @@ import type { DevTaskType } from '@/features/todos/api';
 
 const props = defineProps<{ type: DevTaskType }>();
 
-// 类型色路由到 chart token，与 ReviewPanel 的类型分布条保持同一映射。
+// 类型色路由到 chart token，与任务卡 / 详情面板保持同一映射。
 // chart 系列在所有 4 个主题下都定义过 light/dark，无需硬编码。
 const TYPE_CLASS: Record<DevTaskType, string> = {
   功能需求: 'border-chart-1/40 bg-chart-1/10 text-chart-1',

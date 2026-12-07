@@ -2,41 +2,91 @@ import { devTaskGateway } from '@/features/todos/api';
 import type {
   CreateDevTaskPayload,
   DevTask,
-  DevTaskStatus,
+  ListDevTasksParams,
   UpdateDevTaskPayload,
 } from '@/features/todos/api';
 import { useNotificationStore } from '@/stores';
 import { defineStore } from 'pinia';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import {
-  buildDevTaskView,
   nextStatus,
-  planSyncColumn,
   V3_STATUSES,
-  type DevTaskView,
 } from '@/features/todos/composables/devTaskPolicy';
 
 export { V3_STATUSES };
 
+/** 单页条数 —— 按页取完，不靠一个大 per_page 硬撑。 */
+const PAGE_SIZE = 100;
+
+/** 翻页上限（100 × 50 = 5000 条），防止后端 pages 异常时死循环。 */
+const MAX_PAGES = 50;
+
+/**
+ * 默认取全量。
+ * 后端在 start_date / end_date 都不传时，只返回 created_at 落在前后两周内的任务；
+ * 显式给一个下界才能拿到完整集合。
+ */
+const DEFAULT_SCOPE: ListDevTasksParams = { start_date: '2000-01-01' };
+
 export const useV3DevTaskStore = defineStore('v3-devtasks', () => {
   const tasks = ref<DevTask[]>([]);
   const loading = ref(false);
+  /** 后台刷新中 —— 首次加载走 loading，之后的刷新是静默替换，但要有反馈。 */
+  const refreshing = ref(false);
+  /** 在途请求数 —— 并行取数按计数收尾，不让早返回的请求提前清掉状态。 */
+  let pending = 0;
+  /** 上次用的取数范围 —— 更新失败回滚时沿用它，不把当前视窗换成全量。 */
+  let lastScopes: ListDevTasksParams[] = [DEFAULT_SCOPE];
+  /** 取数序号 —— 快速切视窗时只认最后一次结果。 */
+  let requestSeq = 0;
   const notifier = useNotificationStore();
 
-  /**
-   * 派生视图 —— 4 个 panel 共享。
-   * 只在 `tasks` 引用变化时重算一次（Vue `computed` 自带缓存）。
-   * 之前每个 panel 各自 filter/sort 全量数组，200 条规模下切一次 tab 峰值 ~15+ 次遍历。
-   */
-  const derived = computed<DevTaskView>(() => buildDevTaskView(tasks.value));
+  /** 单个取数范围：按页取完，避免单请求条数不够时静默截断。 */
+  async function fetchScope(scope: ListDevTasksParams): Promise<DevTask[]> {
+    const collected: DevTask[] = [];
+    let page = 1;
+    let pages = 1;
+    do {
+      const res = await devTaskGateway.list({
+        ...scope,
+        page,
+        per_page: PAGE_SIZE,
+      });
+      collected.push(...res.tasks);
+      pages = res.pagination?.pages ?? 1;
+      page += 1;
+    } while (page <= pages && page <= MAX_PAGES);
+    return collected;
+  }
 
-  async function fetchTasks(): Promise<void> {
+  /**
+   * 按后端条件取任务列表。
+   * 传入多个取数范围时并行取、合并去重（同一 slug 只留一条）。
+   * 不传范围时沿用上次的 —— 更新失败回滚不该把当前视窗换成全量。
+   */
+  async function fetchTasks(
+    scopes?: ListDevTasksParams | ListDevTasksParams[],
+  ): Promise<void> {
     // 首次加载显示骨架屏（loading=true），后续刷新静默替换（loading 不变）
     const isFirstLoad = tasks.value.length === 0;
     if (isFirstLoad) loading.value = true;
+    pending += 1;
+    refreshing.value = true;
+    const effective = scopes
+      ? Array.isArray(scopes)
+        ? scopes
+        : [scopes]
+      : lastScopes;
+    lastScopes = effective;
+    const seq = ++requestSeq;
     try {
-      const res = await devTaskGateway.list({ per_page: 200 });
-      tasks.value = res.tasks.filter((t) => !t.is_deleted);
+      const collected = await Promise.all(effective.map(fetchScope));
+      if (seq !== requestSeq) return;
+      const merged = new Map<string, DevTask>();
+      for (const list of collected) {
+        for (const task of list) merged.set(task.slug, task);
+      }
+      tasks.value = [...merged.values()].filter((t) => !t.is_deleted);
     } catch (err) {
       if (err instanceof Error) {
         notifier.error(err.message);
@@ -45,6 +95,11 @@ export const useV3DevTaskStore = defineStore('v3-devtasks', () => {
       }
       console.error('fetch v3 devtasks error:', err);
     } finally {
+      pending -= 1;
+      if (pending <= 0) {
+        pending = 0;
+        refreshing.value = false;
+      }
       if (isFirstLoad) loading.value = false;
     }
   }
@@ -72,8 +127,6 @@ export const useV3DevTaskStore = defineStore('v3-devtasks', () => {
     patch: UpdateDevTaskPayload,
   ): Promise<boolean> {
     // 乐观更新：只替换目标条目，其它元素引用保持不变。
-    // 这比 `tasks.value.map(...)` 省下 n-1 次浅拷贝 + 让 derived 只在 patch 真正改变
-    // 派生字段时才失效重算。
     const idx = tasks.value.findIndex((t) => t.slug === slug);
     if (idx >= 0) {
       const next = tasks.value.slice();
@@ -123,34 +176,10 @@ export const useV3DevTaskStore = defineStore('v3-devtasks', () => {
     }
   }
 
-  /**
-   * 拖拽跨列后批量同步：先用 policy 做不可变重排，再按差异逐条 PATCH。
-   * 仅当 status / sort_order 真的变了才打后端。
-   */
-  async function syncColumn(
-    status: DevTaskStatus,
-    orderedSlugs: string[],
-  ): Promise<void> {
-    tasks.value = planSyncColumn(tasks.value, status, orderedSlugs);
-
-    for (const [idx, slug] of orderedSlugs.entries()) {
-      const original = tasks.value.find((x) => x.slug === slug);
-      if (!original) continue;
-      if (original.status === status && original.sort_order === idx) continue;
-      try {
-        await devTaskGateway.update(slug, { status, sort_order: idx });
-      } catch (err) {
-        console.error('sync column error:', err);
-        notifier.error('排序同步失败');
-        return;
-      }
-    }
-  }
-
   return {
     tasks,
     loading,
-    derived,
+    refreshing,
     V3_STATUSES,
     fetchTasks,
     createTask,
@@ -158,6 +187,5 @@ export const useV3DevTaskStore = defineStore('v3-devtasks', () => {
     cycleStatus,
     deleteTask,
     hardDeleteTask,
-    syncColumn,
   };
 });

@@ -14,11 +14,17 @@ const themeStore = useThemeStore();
 const route = useRoute();
 const showBasicNav = ref<boolean | null>(null);
 
+// 这些页面自带导航（或自成一体的工作台），不再叠全站浮动 nav。
+// /todos 是排期工作台：顶部是视窗切换 + 操作条，叠 nav 会挤掉时间轴的宽度。
 const SELF_NAVIGATED_ROUTES = new Set([
   '/',
   '/fishing-map',
   '/fishing-map/weather',
+  '/todos',
 ]);
+
+// 全屏工作台：页脚同样隐去，否则页面下方多出一截可滚动空白。
+const FOOTER_HIDDEN_ROUTES = new Set(['/todos']);
 
 // 路由 → 顶栏导航可见性
 watch(
@@ -33,7 +39,11 @@ watch(
 <template>
   <!-- Footer -->
   <Footer
-    v-if="themeStore.showFooter === 'true' && !isEntryView"
+    v-if="
+      themeStore.showFooter === 'true' &&
+      !isEntryView &&
+      !FOOTER_HIDDEN_ROUTES.has(route.path)
+    "
     :is-entry-view="isEntryView"
   />
 

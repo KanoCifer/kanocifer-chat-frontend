@@ -65,6 +65,22 @@ export interface ListDevTasksParams {
   type?: DevTaskType;
   for_agent?: boolean;
   include_deleted?: boolean;
+  /**
+   * 创建时间下界（YYYY-MM-DD，含）—— 后端按 created_at 过滤。
+   * 只传其一即可关闭后端的默认两周窗口（两端都不传时后端默认只返回前后两周内创建的任务）。
+   */
+  start_date?: string;
+  /** 创建时间上界（YYYY-MM-DD，含）—— 后端按 created_at 过滤。 */
+  end_date?: string;
+  /**
+   * 到期日下界（YYYY-MM-DD，含）—— 后端按 due_date 过滤。
+   * 缺 due_date 的任务会被范围过滤排除。
+   */
+  due_start_date?: string;
+  /** 到期日上界（YYYY-MM-DD，含）—— 后端按 due_date 过滤。 */
+  due_end_date?: string;
+  /** 到期日精确匹配（YYYY-MM-DD）—— 不能与 due_start_date / due_end_date 同时传。 */
+  due_date?: string;
 }
 
 export interface CreateDevTaskPayload {

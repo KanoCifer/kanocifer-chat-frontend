@@ -188,7 +188,7 @@
                 </div>
               </div>
 
-              <!-- Status sections：与 FrontierPanel / ReviewPanel 同款 lockup -->
+              <!-- Status sections：与排期轴的分组头同款 lockup -->
               <div v-for="section in sections" :key="section.key" class="mb-7">
                 <header class="mb-2.5 flex items-baseline justify-between">
                   <div class="flex items-baseline gap-2">
@@ -265,7 +265,7 @@ import { Button } from '@/components';
 
 const TASK_TYPES: DevTaskType[] = ['功能需求', '问题', '优化', '技术债'];
 
-// 各 section 的右侧 italic 小字副标题 —— 与 FrontierPanel / ReviewPanel 同款 lockup。
+// 各 section 的右侧 italic 小字副标题 —— 与排期轴的分组头同款 lockup。
 const SECTION_SUBTITLE: Record<DevTaskSection['key'], string> = {
   'in-progress': '正在推进',
   upcoming: '按优先级排序',

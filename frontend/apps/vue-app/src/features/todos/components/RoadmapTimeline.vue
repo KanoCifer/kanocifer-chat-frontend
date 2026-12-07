@@ -76,7 +76,7 @@
             <button
               type="button"
               :data-task-bar="row.task.slug"
-              class="bar-in focus-visible:ring-ring absolute top-1/2 h-5 -translate-y-1/2 rounded-md transition-[left,width] duration-300 ease-out focus-visible:ring-2 focus-visible:outline-none"
+              class="bar-in focus-visible:ring-ring absolute top-1/2 flex h-5 -translate-y-1/2 items-center overflow-hidden rounded-md transition-[left,width] duration-300 ease-out focus-visible:ring-2 focus-visible:outline-none"
               :class="[
                 barClass(row.bar.tone),
                 selectedSlug === row.task.slug ? 'ring-accent ring-2' : '',
@@ -85,7 +85,9 @@
               :aria-label="row.task.title ?? row.task.slug"
               @click="emit('open', row.task.slug)"
             >
-              <span class="truncate px-2 text-[11px]">{{ row.task.title }}</span>
+              <span class="block min-w-0 truncate pl-2 pr-3 text-[11px]">{{
+                row.task.title
+              }}</span>
             </button>
           </div>
         </div>

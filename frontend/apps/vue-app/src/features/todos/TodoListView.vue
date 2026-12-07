@@ -14,80 +14,14 @@
     </div>
 
     <!-- ── 顶栏 ── -->
-    <header
-      class="bg-surface/60 border-border flex h-14 shrink-0 items-center gap-3 border-b px-5 backdrop-blur"
-    >
-      <div class="flex shrink-0 items-baseline gap-2">
-        <span class="text-ink text-[15px] font-semibold tracking-tight">DevTask</span>
-        <span class="text-muted text-xs">排期</span>
-      </div>
-
-      <!-- 视窗切换 -->
-      <div
-        class="bg-card border-border ml-1 flex h-8 shrink-0 items-center gap-0.5 rounded-lg border p-0.5"
-        role="group"
-        aria-label="时间视窗"
-      >
-        <button
-          v-for="r in ROADMAP_RANGES"
-          :key="r.key"
-          type="button"
-          :title="r.hint"
-          :aria-pressed="range === r.key"
-          :class="[
-            'focus-visible:ring-ring h-7 rounded-md px-3 text-xs transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none',
-            range === r.key ? 'bg-accent/15 text-ink' : 'text-muted hover:text-ink',
-          ]"
-          @click="switchRange(r.key)"
-        >
-          {{ r.label }}
-        </button>
-      </div>
-
-      <!-- 图例 -->
-      <div class="text-muted ml-auto hidden items-center gap-4 text-[11px] lg:flex">
-        <span class="flex items-center gap-1.5">
-          <span class="bg-accent/40 h-2 w-4 rounded-full"></span>剩余
-        </span>
-        <span class="flex items-center gap-1.5">
-          <span class="bg-destructive/50 h-2 w-4 rounded-full"></span>已逾期
-        </span>
-        <span class="flex items-center gap-1.5">
-          <span class="bg-success/50 h-2 w-4 rounded-full"></span>已完成
-        </span>
-      </div>
-
-      <!-- 操作 -->
-      <div class="flex shrink-0 items-center gap-1">
-        <button
-          type="button"
-          class="focus-visible:ring-ring text-muted hover:text-ink hover:bg-surface rounded-md p-2 transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
-          title="刷新任务列表"
-          aria-label="刷新任务列表"
-          :disabled="busy"
-          @click="refresh()"
-        >
-          <RotateCcw
-            class="h-4 w-4"
-            :class="busy ? 'animate-spin' : ''"
-            aria-hidden="true"
-          />
-        </button>
-        <button
-          type="button"
-          class="focus-visible:ring-ring text-muted hover:text-ink hover:bg-surface rounded-md p-2 transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
-          title="签发 MCP 服务 Token"
-          aria-label="签发 MCP 服务 Token"
-          @click="mcpTokenOpen = true"
-        >
-          <KeyRound class="h-4 w-4" aria-hidden="true" />
-        </button>
-        <Button size="sm" @click="openCreate">
-          <Plus class="h-3.5 w-3.5" aria-hidden="true" />
-          新建任务
-        </Button>
-      </div>
-    </header>
+    <RoadmapHeader
+      :range="range"
+      :busy="busy"
+      @change="switchRange"
+      @refresh="refresh"
+      @create="openCreate"
+      @token="mcpTokenOpen = true"
+    />
 
     <!-- ── 未登录 ── -->
     <div
@@ -178,7 +112,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { KanbanSquare, KeyRound, Plus, RotateCcw } from '@lucide/vue';
+import { KanbanSquare } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { Button, ConfirmDialog } from '@/components';
 import { useAuthStore } from '@/features/auth';
@@ -191,12 +125,12 @@ import type {
 } from '@/features/todos/api';
 import DevTaskModal from '@/features/todos/components/DevTaskModal.vue';
 import McpTokenModal from '@/features/todos/components/McpTokenModal.vue';
+import RoadmapHeader from '@/features/todos/components/RoadmapHeader.vue';
 import RoadmapPool from '@/features/todos/components/RoadmapPool.vue';
 import RoadmapSkeleton from '@/features/todos/components/RoadmapSkeleton.vue';
 import RoadmapTimeline from '@/features/todos/components/RoadmapTimeline.vue';
 import TaskDetailCard from '@/features/todos/components/TaskDetailCard.vue';
 import {
-  ROADMAP_RANGES,
   roadmapScope,
   roadmapUnscheduled,
   todayDueDate,

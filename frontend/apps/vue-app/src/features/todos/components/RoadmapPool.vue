@@ -4,9 +4,13 @@
     class="border-border bg-surface/30 hidden w-72 shrink-0 flex-col border-r lg:flex"
     aria-label="未排期"
   >
-    <div class="border-border flex items-center justify-between border-b px-4 py-3">
+    <div
+      class="border-border flex items-center justify-between border-b px-4 py-3"
+    >
       <h2 class="text-ink text-[13px] font-medium">未排期</h2>
-      <span class="text-muted text-[11px] tabular-nums">{{ tasks.length }}</span>
+      <span class="text-muted text-[11px] tabular-nums">{{
+        tasks.length
+      }}</span>
     </div>
 
     <ul class="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3">
@@ -18,8 +22,12 @@
           @click="emit('schedule', task.slug)"
         >
           <span class="min-w-0 flex-1">
-            <span class="text-ink block truncate text-[13px]">{{ task.title }}</span>
-            <span class="text-muted mt-0.5 block text-[10px]">{{ task.scope }}</span>
+            <span class="text-ink block truncate text-[13px]">{{
+              task.title
+            }}</span>
+            <span class="text-muted mt-0.5 block text-[10px]">{{
+              task.scope
+            }}</span>
           </span>
           <CalendarPlus
             class="text-muted group-hover:text-accent h-3.5 w-3.5 shrink-0 transition-colors duration-150"
@@ -31,10 +39,6 @@
         所有任务都已排期
       </li>
     </ul>
-
-    <p class="text-muted border-border border-t px-4 py-3 text-[11px] leading-relaxed">
-      点一条排到今天 · 条的右端即截止日
-    </p>
   </aside>
 </template>
 

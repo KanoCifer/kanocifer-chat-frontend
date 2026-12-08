@@ -92,6 +92,37 @@ describe('v3devtasks store · 取数', () => {
     expect(store.tasks.map((t) => t.slug)).toEqual(['a', 'b']);
   });
 
+  it('多于 2 页时第 2 页起通过 Promise.all 并发拉取并保持页序', async () => {
+    let releaseP2: (v: unknown) => void = () => {};
+    let releaseP3: (v: unknown) => void = () => {};
+    listMock
+      .mockResolvedValueOnce(page([makeTask({ slug: 'p1' })], 3))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          releaseP2 = resolve;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          releaseP3 = resolve;
+        }),
+      );
+    const store = useV3DevTaskStore();
+
+    const pending = store.fetchTasks();
+    // 等第 1 页微任务完成后，第 2、3 页应同时发出而不互相阻塞
+    await vi.waitFor(() => expect(listMock).toHaveBeenCalledTimes(3));
+    expect(listMock.mock.calls[1]![0]).toMatchObject({ page: 2, per_page: 100 });
+    expect(listMock.mock.calls[2]![0]).toMatchObject({ page: 3, per_page: 100 });
+
+    // 即使第 3 页先返回，最终顺序仍按第 1、2、3 页拼接
+    releaseP3(page([makeTask({ slug: 'p3' })], 3));
+    releaseP2(page([makeTask({ slug: 'p2' })], 3));
+    await pending;
+
+    expect(store.tasks.map((t) => t.slug)).toEqual(['p1', 'p2', 'p3']);
+  });
+
   it('多个取数范围合并成一份列表，同一 slug 只留一条', async () => {
     listMock.mockImplementation(
       (params: { due_start_date?: string }) =>

@@ -41,22 +41,26 @@ export const useV3DevTaskStore = defineStore('v3-devtasks', () => {
   let requestSeq = 0;
   const notifier = useNotificationStore();
 
-  /** 单个取数范围：按页取完，避免单请求条数不够时静默截断。 */
+  /** 单个取数范围：先取第 1 页拿到总页数，再并发拉取剩余页，避免单请求条数不够时静默截断。 */
   async function fetchScope(scope: ListDevTasksParams): Promise<DevTask[]> {
-    const collected: DevTask[] = [];
-    let page = 1;
-    let pages = 1;
-    do {
-      const res = await devTaskGateway.list({
-        ...scope,
-        page,
-        per_page: PAGE_SIZE,
-      });
-      collected.push(...res.tasks);
-      pages = res.pagination?.pages ?? 1;
-      page += 1;
-    } while (page <= pages && page <= MAX_PAGES);
-    return collected;
+    const first = await devTaskGateway.list({
+      ...scope,
+      page: 1,
+      per_page: PAGE_SIZE,
+    });
+    const totalPages = Math.min(first.pagination?.pages ?? 1, MAX_PAGES);
+    if (!(totalPages > 1)) return first.tasks;
+
+    const rest = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_, i) =>
+        devTaskGateway.list({
+          ...scope,
+          page: i + 2,
+          per_page: PAGE_SIZE,
+        }),
+      ),
+    );
+    return [first, ...rest].flatMap((res) => res.tasks);
   }
 
   /**
